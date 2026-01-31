@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tableau de bord décisionnel</title>
+  <style>
+    body { font-family: Arial, sans-serif; }
+    .container { display: flex; flex-wrap: wrap; }
+    .card { border: 1px solid #ddd; border-radius: 8px; margin: 10px; padding: 20px; flex: 1 1 calc(33% - 40px); box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .card h3 { margin-top: 0; }
+    .map-container { height: 400px; width: 100%; }
+    .form { border: 1px solid #ddd; border-radius: 8px; margin: 10px; padding: 20px; flex: 1 1 calc(33% - 40px); box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .cout { border: 1px solid #ddd; border-radius: 8px; margin: 10px; padding: 20px; flex: 1 1 calc(33% - 40px); box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .graphique { border: 1px solid #ddd; border-radius: 8px; margin: 10px; padding: 20px; flex: 1 1 calc(33% - 40px); box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+  </style>
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h3>Carte interactive des érosions</h3>
+      <div id="map" class="map-container"></div>
+    </div>
+    <div class="card">
+      <h3>Budget alloué vs utilisé</h3>
+      <div id="budget-chart"></div>
+    </div>
+    <div class="card">
+      <h3>Analyse</h3>
+      <div id="cost-benefit-chart"></div>
+    </div>
+    <div class="Main_form">
+    <div class="form" id="Form1">
+      <p>Formulaire </p>
+      <label for="latitude">Position de Latitude</label><br>
+      <input type="number" id="latitude" placeholder="Latitude" oninput="checkForm()"><br>
+      <label for="longitude">Position de Longitude</label><br>
+      <input type="number" id="longitude" placeholder="Longitude" oninput="checkForm()"><br>
+      <label for="description">Description de la Zone</label><br>
+      <input type="text" id="description" placeholder="Description" oninput="checkForm()">
+      <button type="submit" onclick="refresh()">send</button>
+    </div>
+    <div class="graphique" id="Form2">
+      <p>Formumaire de budget</p>
+      <label for="date_loue">Date Alloué</label><br>
+      <input type="number" id="date_loue" placeholder="Date Alloué" min="1900" max="2100"><br>
+      <label for="loue">Montant Alloué</label><br>
+      <input type="number" id="loue" placeholder="Montant Alloué"><br>
+      <label for="date_utilise"  min="1900" max="2100">annee utilisation</label><br>
+      <input type="number" id="date_utilise"  placeholder="annee utilisation" value = "dateLoue"><br>
+      <label for="utilise">Montant utilisation</label><br>
+      <input type="number" id="utilise" placeholder="Montant utiliser">
+      <button type="submit" onclick="grap()">send</button>
+    </div>
+    <div class="cout">
+      <p>Graphique de dégât</p>
+      <label for="zone">Rang intervention</label><br>
+      <input type="text" placeholder="Rang intervention" id="zone"><br>
+      <label for="degat">Main d'oeuvre</label><br>
+      <input type="number" placeholder="Main d'oeuvre" id="degat"><br>
+      <label for="intervention">Rang intervention</label><br>
+      <input type="text"  id="intervention" placeholder="intervention"><br>
+      <label for="intervention">Zone intervention</label><br>
+      <input type="number"  id="solution" placeholder="durée d'execution">
+      <button type="submit" onclick="cout()">send</button>
+    </div>
+  </div>
+  </div>
+  <script>
+
+function copyDate() {
+      var dateLoue = document.getElementById("date_loue").value;
+      document.getElementById("date_utilise").value = dateLoue;
+    }
+    // Carte interactive (simplifiée)
+    var mapData = [{
+      type: 'scattermapbox',
+      lat: ['-4.325', '-4.320', '-4.315'],
+      lon: ['15.320', '15.325', '15.330'],
+      mode: 'markers',
+      marker: { size: 10 },
+      text: ['Érosion A', 'Érosion B', 'Érosion C']
+    }];
+
+    var mapLayout = {
+      mapbox: {
+        style: 'open-street-map',
+        center: { lat: -4.32, lon: 15.32 },
+        zoom: 12
+      },
+      margin: { t: 0, b: 0 }
+    };
+
+    Plotly.newPlot('map', mapData, mapLayout);
+
+    ////
+      function refresh(){
+      var lat = document.getElementById("latitude").value; 
+      var long = document.getElementById("longitude").value;
+      var descrip = document.getElementById("description").value;
+
+      // Ajouter les nouvelles données au tableau
+      mapData[0].lat.push(lat); 
+      mapData[0].lon.push(long); 
+      mapData[0].text.push(descrip); 
+
+      // Mettre à jour le graphique
+      Plotly.update('map', {
+        'data': [{
+          type: 'scattermapbox',
+          lat: mapData[0].lat,
+          lon: mapData[0].lon,
+          mode: 'markers',
+          marker: { size: 10 , color:'red'},
+          text: mapData[0].text
+        }]
+      });
+
+    }
+
+    // Graphique du budget
+    var budgetData = [{
+      x: ['2021', '2022', '2023'],
+      y: [1000000, 1500000, 1200000],
+      type: 'bar',
+      name: 'Alloué'
+    }, {
+      x: ['2021', '2022', '2023'],
+      y: [800000, 1300000, 1100000],
+      type: 'bar',
+      name: 'Utilisé'
+    }];
+
+    var budgetLayout = { barmode: 'group', title: 'Budget alloué vs utilisé' };
+
+    Plotly.newPlot('budget-chart', budgetData, budgetLayout);
+
+    function grap(){
+      var date_loue = document.getElementById("date_loue").value; 
+      var  loue= document.getElementById("loue").value;
+      var date_utilise = document.getElementById("date_utilise").value;
+      var utilise = document.getElementById("utilise").value;
+      
+
+         // Ajouter les nouvelles données au tableau
+      budgetData[0].x.push(date_loue); 
+      budgetData[0].y.push(loue); 
+      budgetData[1].x.push(date_utilise); 
+       budgetData[1].y.push(utilise); 
+      
+      
+      Plotly.update('budget-chart', {
+        'data': [{
+          x1: budgetData[0].x,
+          y1: budgetData[0].y,
+          type: 'bar',
+          name: 'Alloué'
+        },{
+          x2: budgetData[1].x,
+          y2: budgetData[1].y,
+          type: 'bar',
+          name: 'Utilisé'
+        }] 
+      }); 
+    }
+
+    // Analyse coût-bénéfice
+
+    var costBenefitData = [{
+      x: ['Intervention A', 'Intervention B', 'Intervention C'],
+      y: [20, 30, 10],
+      type: 'bar',
+      name: 'Main d\'oeuvre'
+    }, {
+      x: ['Intervention A', 'Intervention B', 'Intervention C'],
+      y: [21, 30, 20],
+      type: 'bar',
+      name: 'Durée d\'execution'
+    }];
+
+    var costBenefitLayout = { barmode: 'group', title: 'Analyse d\'Intervention' };
+
+    Plotly.newPlot('cost-benefit-chart', costBenefitData, costBenefitLayout);
+    
+    function cout(){
+      var zone = document.getElementById("zone").value; 
+      var degat = document.getElementById("degat").value; 
+      var intervention = document.getElementById("intervention").value; 
+      var solution = document.getElementById("solution").value;
+      
+
+      costBenefitData[0].x.push(zone); 
+      costBenefitData[0].y.push(degat); 
+      costBenefitData[1].x.push(intervention); 
+      costBenefitData[1].y.push(solution); 
+
+      Plotly.update('cost-benefit-chart', {
+        'data': [{
+          x1: budgetData[0].x,
+          y1: budgetData[0].y,
+          type: 'bar',
+          name: 'Main d\'oeuvre'
+        },{
+          x2: budgetData[1].x,
+          y2: budgetData[1].y,
+          type: 'bar',
+          name: 'Durée d\'execution'
+        }] 
+      }); 
+    }
+
+
+    //Verification que les champ form1 soit rempli avant form2
+    function checkForm() {
+      var lat = document.getElementById("latitude").value;
+      var long = document.getElementById("longitude").value;
+      var descrip = document.getElementById("description").value;
+
+      var formComplete = lat && long && descrip;
+
+      var elements = document.querySelectorAll('.graphique input, .graphique button');
+      elements.forEach(function(element) {
+        element.disabled = !formComplete;
+      });
+    }
+    
+    
+  </script>
+</body>
+</html>
